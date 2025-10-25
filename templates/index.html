@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>News Analytics</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📰</text></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --background: 0 0% 100%;
+            --foreground: 0 0% 9%;
+            --card: 0 0% 100%;
+            --card-foreground: 0 0% 9%;
+            --popover: 0 0% 100%;
+            --popover-foreground: 0 0% 9%;
+            --primary: 0 0% 9%;
+            --primary-foreground: 0 0% 98%;
+            --secondary: 0 0% 96%;
+            --secondary-foreground: 0 0% 9%;
+            --muted: 0 0% 96%;
+            --muted-foreground: 0 0% 45%;
+            --accent: 0 0% 96%;
+            --accent-foreground: 0 0% 9%;
+            --border: 0 0% 90%;
+            --input: 0 0% 90%;
+            --ring: 0 0% 9%;
+            --radius: 0.75rem;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-hover: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: hsl(var(--background));
+            color: hsl(var(--foreground));
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+        .btn-primary {
+            background: hsl(var(--primary));
+            color: hsl(var(--primary-foreground));
+            border-radius: var(--radius);
+            padding: 0.75rem 1.5rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            border: none;
+        }
+        .btn-primary:hover {
+            background: hsl(var(--muted-foreground));
+            box-shadow: var(--shadow-hover);
+            transform: translateY(-1px);
+        }
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+        .input-field {
+            background: hsl(var(--input));
+            border: 1px solid hsl(var(--border));
+            border-radius: var(--radius);
+            padding: 0.75rem;
+            font-size: 1rem;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: hsl(var(--ring));
+            box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1);
+        }
+        .toggle {
+            position: relative;
+            display: inline-block;
+            width: 3rem;
+            height: 1.5rem;
+            background: hsl(var(--muted));
+            border-radius: 1rem;
+            transition: background 0.3s ease;
+            cursor: pointer;
+        }
+        .toggle::after {
+            content: '';
+            position: absolute;
+            top: 0.125rem;
+            left: 0.125rem;
+            width: 1.25rem;
+            height: 1.25rem;
+            background: hsl(var(--background));
+            border-radius: 50%;
+            transition: transform 0.3s ease;
+        }
+        .toggle.active {
+            background: hsl(var(--primary));
+        }
+        .toggle.active::after {
+            transform: translateX(1.5rem);
+        }
+        .slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 0.5rem;
+            background: hsl(var(--muted));
+            border-radius: 0.25rem;
+            outline: none;
+            cursor: pointer;
+        }
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 1.25rem;
+            height: 1.25rem;
+            background: hsl(var(--primary));
+            border-radius: 50%;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+        .slider::-webkit-slider-thumb:hover {
+            background: hsl(var(--muted-foreground));
+        }
+        .slider::-moz-range-thumb {
+            width: 1.25rem;
+            height: 1.25rem;
+            background: hsl(var(--primary));
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+        .tooltip {
+            position: relative;
+            display: block;
+        }
+        .tooltip {
+            position: relative;
+        }
+        
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 200px;
+            background-color: hsl(var(--card));
+            color: hsl(var(--card-foreground));
+            text-align: left;
+            border-radius: var(--radius);
+            padding: 0.5rem 0.75rem;
+            position: fixed;
+            z-index: 99999;
+            font-size: 0.75rem;
+            line-height: 1.4;
+            opacity: 0;
+            transition: all 0.2s ease;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            border: 1px solid hsl(var(--border));
+            pointer-events: none;
+            background-color: hsl(var(--card));
+        }
+        
+        /* Settings panel tooltips */
+        aside .tooltip .tooltiptext {
+            right: 100%;
+            top: 50%;
+            transform: translateY(-50%);
+            margin-right: 8px;
+        }
+        
+        /* Main content tooltips */
+        .flex-1 .tooltip:not(aside *) .tooltiptext {
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            margin-bottom: 8px;
+        }
+        
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+        
+        /* Ensure tooltips stay within viewport */
+        @media (max-width: 1024px) {
+            aside .tooltip .tooltiptext {
+                right: auto;
+                left: 50%;
+                top: auto;
+                bottom: 100%;
+                transform: translateX(-50%);
+                margin: 0 0 8px 0;
+            }
+        }
+        /* Responsive adjustments */
+        @media (max-width: 1024px) {
+            .fixed.right-0 .tooltip .tooltiptext {
+                right: auto;
+                left: 50%;
+                top: auto;
+                bottom: calc(100% + 8px);
+                transform: translateX(-50%) translateY(5px);
+            }
+            .fixed.right-0 .tooltip:hover .tooltiptext {
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+        /* For very small screens */
+        @media (max-width: 480px) {
+            .tooltip .tooltiptext {
+                width: calc(100vw - 32px);
+                left: 16px;
+                transform: translateY(5px);
+            }
+            .tooltip:hover .tooltiptext {
+                transform: translateY(0);
+            }
+        }
+        .progress-bar {
+            width: 100%;
+            height: 0.25rem; /* smaller footer bar */
+            background: hsl(var(--muted));
+            border-radius: 0.25rem;
+            overflow: hidden;
+            margin-top: 0.25rem;
+        }
+        .progress-fill {
+            height: 100%;
+            background: hsl(var(--primary));
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .content-section {
+            animation: fadeIn 0.3s ease-in;
+        }
+        .nav-item.active {
+            background: hsl(var(--primary));
+            color: hsl(var(--primary-foreground));
+        }
+        .nav-item:not(.active):hover {
+            background: hsl(var(--muted));
+        }
+        @media (max-width: 1024px) {
+            .flex-1 > div {
+                margin-right: 0;
+            }
+            aside.fixed {
+                position: static;
+                width: 100%;
+                border-left: none;
+                border-top: 1px solid hsl(var(--border));
+                max-height: none;
+            }
+            #progress-footer {
+                right: 0;
+            }
+            #advanced-settings {
+                max-height: none;
+            }
+            .content-section {
+                margin-right: 0;
+            }
+            header nav {
+                display: none;
+            }
+            /* Adjust main content padding when settings panel becomes full width */
+            .flex-1 .p-4 {
+                padding: 1rem;
+            }
+        }
+        @media (max-width: 768px) {
+            body {
+                padding: 0.5rem;
+            }
+            .btn-primary {
+                padding: 0.625rem 1.25rem;
+                font-size: 0.875rem;
+            }
+            .input-field {
+                padding: 0.5rem;
+            }
+            header h1 {
+                font-size: 1.5rem;
+            }
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-background">
+    <div class="min-h-screen flex flex-col">
+        <!-- Top Header Navigation -->
+        <header class="bg-card border-b border-border shadow-sm">
+            <div class="flex items-center justify-between px-4 py-3">
+                <h1 class="text-lg font-bold text-foreground">News Analytics</h1>
+                <nav class="flex space-x-2">
+                    <button onclick="showSection('home')" id="nav-home" class="nav-item px-3 py-1.5 rounded bg-primary text-primary-foreground text-xs">Home</button>
+                    <button onclick="showSection('logs')" id="nav-logs" class="nav-item px-3 py-1.5 rounded bg-secondary text-secondary-foreground hover:bg-muted transition-colors text-xs">Logs</button>
+                    <button onclick="showSection('analytics')" id="nav-analytics" class="nav-item px-3 py-1.5 rounded bg-secondary text-secondary-foreground hover:bg-muted transition-colors opacity-50 cursor-not-allowed text-xs">Analytics</button>
+                    <button onclick="showSection('charts')" id="nav-charts" class="nav-item px-3 py-1.5 rounded bg-secondary text-secondary-foreground hover:bg-muted transition-colors opacity-50 cursor-not-allowed text-xs">Charts</button>
+                </nav>
+            </div>
+        </header>
+
+        <!-- Progress Bar Footer (small, no percentage text) -->
+        <footer id="progress-footer" class="fixed bottom-2 left-4 right-72 hidden z-50">
+            <div class="progress-bar" style="height:0.25rem;">
+                <div class="progress-fill" id="progress-fill-footer"></div>
+            </div>
+        </footer>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 flex relative">
+            <!-- Content Area -->
+            <div class="flex-1 p-4 overflow-y-auto">
+                <!-- Main content sections go here -->
+                <div class="mr-72">
+                    <!-- Content sections -->
+                    <div id="section-home" class="content-section">
+                        <div class="bg-card p-6 rounded-lg border border-border shadow-sm">
+                            <h2 class="text-xl font-semibold text-foreground mb-4">Welcome to News Analytics</h2>
+                            <p class="text-muted-foreground mb-6">Get comprehensive insights from news articles through advanced analysis.</p>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                                <div class="bg-secondary p-4 rounded-lg">
+                                    <h3 class="font-semibold text-foreground mb-2">How to Use</h3>
+                                    <ol class="text-sm text-muted-foreground space-y-1">
+                                        <li>1. Configure keywords and settings in the right panel</li>
+                                        <li>2. Adjust parameters like results count and filters</li>
+                                        <li>3. Click "Run Pipeline" to start analysis</li>
+                                        <li>4. Monitor progress in the Logs section</li>
+                                        <li>5. Explore results in Analytics and Charts</li>
+                                    </ol>
+                                </div>
+                                <div class="bg-secondary p-4 rounded-lg">
+                                    <h3 class="font-semibold text-foreground mb-2">Features</h3>
+                                    <ul class="text-sm text-muted-foreground space-y-1">
+                                        <li>• Real-time news collection from credible sources</li>
+                                        <li>• Advanced sentiment and topic analysis</li>
+                                        <li>• Interactive visualizations and charts</li>
+                                        <li>• Customizable analysis parameters</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="bg-secondary p-4 rounded-lg">
+                                <h3 class="font-semibold text-foreground mb-2">Quick Start</h3>
+                                <p class="text-sm text-muted-foreground mb-3">Try the default settings with "artificial intelligence" as a keyword to see how the system works.</p>
+                                <button onclick="validateAndRunPipeline()" class="btn-primary px-4 py-2 text-sm">Run Sample Analysis</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="section-logs" class="content-section hidden">
+                        <div class="bg-card p-6 rounded-lg border border-border shadow-sm">
+                            <h2 class="text-xl font-semibold text-foreground mb-4">Pipeline Logs</h2>
+                                <div class="flex items-center justify-between mb-2">
+                                    <div></div>
+                                    <div>
+                                        <button onclick="clearLogs()" class="text-xs px-2 py-1 border border-border rounded bg-secondary hover:bg-muted">Clear Logs</button>
+                                    </div>
+                                </div>
+                                <div id="logs-main-container" class="bg-secondary p-4 rounded-lg h-96 overflow-y-auto font-mono text-sm" role="log" aria-live="polite" aria-label="Pipeline logs">
+                                <div class="text-muted-foreground text-sm mb-4">
+                                    <p><strong>Welcome to News Analytics!</strong></p>
+                                    <p>Here's how to get started:</p>
+                                    <ul class="list-disc list-inside space-y-1 mt-2">
+                                        <li>Configure your keywords and settings in the right panel</li>
+                                        <li>Adjust parameters like results count, credibility filters, and analysis options</li>
+                                        <li>Click "Run Pipeline" to start collecting and analyzing news articles</li>
+                                        <li>Monitor the progress bar at the top during processing</li>
+                                        <li>View results in Analytics, Charts, and Reports sections</li>
+                                    </ul>
+                                    <p class="mt-3"><em>Logs will appear here once you start the analysis pipeline.</em></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="section-analytics" class="content-section hidden">
+                        <div class="bg-card p-8 rounded-2xl border border-border shadow-sm">
+                            <h2 class="text-2xl font-semibold text-foreground mb-6">Analytics</h2>
+                            <div id="analytics-content" class="text-center py-8">
+                                <p class="text-muted-foreground text-sm">Run the pipeline first to see analytics data.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="section-charts" class="content-section hidden">
+                        <div class="bg-card p-8 rounded-2xl border border-border shadow-sm">
+                            <h2 class="text-2xl font-semibold text-foreground mb-6">Charts</h2>
+                            <div id="charts-content" class="text-center py-8">
+                                <p class="text-muted-foreground text-sm">Run the pipeline first to see generated charts.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="section-reports" class="content-section hidden">
+                        <div class="bg-card p-8 rounded-2xl border border-border shadow-sm">
+                            <h2 class="text-2xl font-semibold text-foreground mb-6">Reports</h2>
+                            <div id="reports-content" class="text-center py-8">
+                                <p class="text-muted-foreground text-sm">Run the pipeline first to export reports.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Compact Settings Panel -->
+            <aside class="fixed right-0 top-16 bottom-0 w-72 bg-card border-l border-border p-3 overflow-y-auto shadow-lg" style="z-index: 50;">
+                <!-- Settings Panel -->
+                <div id="settings-panel">
+                    <div class="space-y-2">
+                        <h3 class="text-sm font-semibold text-foreground mb-2">Quick Settings</h3>
+                        <!-- Keywords and Results Row -->
+                        <div class="space-y-2">
+                            <div class="tooltip">
+                                <label class="block text-xs font-medium text-foreground mb-1">Keywords</label>
+                                <input type="text" id="keywords" class="input-field w-full text-xs py-1" placeholder="artificial intelligence, tech" value="artificial intelligence, technology">
+                                <span class="tooltiptext">Enter words or phrases to search for in news articles. Separate multiple keywords with commas (e.g., artificial intelligence, machine learning)</span>
+                            </div>
+                            <div class="tooltip">
+                                <label class="block text-xs font-medium text-foreground mb-1">Results: <span id="results-value">10</span></label>
+                                <input type="range" id="results-slider" class="slider w-full" min="5" max="50" value="15">
+                                <span class="tooltiptext">Number of articles to fetch per keyword. More articles provide better analysis but take longer to process</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 flex-1 tooltip">
+                                    <span class="text-xs font-medium text-foreground">Credible</span>
+                                    <div class="toggle" id="credible-toggle" onclick="toggleCredible()"></div>
+                                    <span class="tooltiptext">Only fetch articles from verified, trustworthy news sources</span>
+                                </div>
+                                <div class="flex items-center gap-2 flex-1 tooltip">
+                                    <span class="text-xs font-medium text-foreground">Images</span>
+                                    <div class="toggle" id="images-toggle" onclick="toggleImages()"></div>
+                                    <span class="tooltiptext">Include article images in the analysis and report</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Advanced Settings Toggle -->
+                        <div class="pt-2">
+                            <button onclick="toggleAdvancedSettings()" class="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1 w-full justify-between">
+                                <span>Advanced Settings</span>
+                                <svg id="advanced-settings-icon" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="transform transition-transform">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Advanced Settings Grid -->
+                        <div id="advanced-settings" class="space-y-2 hidden">
+                            <!-- Article Settings -->
+                            <div class="space-y-2 p-2 bg-secondary/50 rounded-lg">
+                                <h4 class="text-xs font-medium text-foreground">Article Settings</h4>
+                                <div class="tooltip">
+                                    <div class="flex justify-between">
+                                        <label class="text-xs font-medium text-foreground">Max Articles: <span id="max-articles-value">50</span></label>
+                                        <div id="max-articles-warning" class="text-xs text-amber-500 hidden">Min. 5 for analysis</div>
+                                    </div>
+                                    <input type="range" id="max-articles-slider" class="slider w-full" min="5" max="200" value="30">
+                                    <span class="tooltiptext">Total number of articles to analyze. Default: 30 articles for optimal visualization and analysis</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div class="tooltip">
+                                        <label class="block text-xs font-medium text-foreground">Language</label>
+                                        <select id="language-select" class="input-field w-full text-xs py-1">
+                                            <option value="en">EN</option>
+                                            <option value="es">ES</option>
+                                            <option value="fr">FR</option>
+                                            <option value="de">DE</option>
+                                        </select>
+                                        <span class="tooltiptext">Choose the language of articles to analyze (EN=English, ES=Spanish, FR=French, DE=German)</span>
+                                    </div>
+                                    <div class="tooltip">
+                                        <label class="block text-xs font-medium text-foreground">Date Range</label>
+                                        <select id="date-range-select" class="input-field w-full text-xs py-1">
+                                            <option value="1">24h</option>
+                                            <option value="7" selected>7d</option>
+                                            <option value="30">30d</option>
+                                            <option value="90">90d</option>
+                                        </select>
+                                        <span class="tooltiptext">How far back to look for articles (24 hours to 90 days)</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Analysis Settings -->
+                            <div class="space-y-2 p-2 bg-secondary/50 rounded-lg">
+                                <h4 class="text-xs font-medium text-foreground">Analysis Settings</h4>
+                                <div class="tooltip">
+                                    <div class="flex justify-between">
+                                        <label class="text-xs font-medium text-foreground">Topics: <span id="n-topics-value">5</span></label>
+                                        <div id="topics-warning" class="text-xs text-amber-500 hidden">Need ≥ 5 articles</div>
+                                    </div>
+                                    <input type="range" id="n-topics-slider" class="slider w-full" min="2" max="10" value="3" disabled>
+                                    <span class="tooltiptext">Number of main topics to identify. Default: 3 topics for better results with smaller datasets</span>
+                                </div>
+                                <div class="tooltip">
+                                    <div class="flex justify-between">
+                                        <label class="text-xs font-medium text-foreground">Clusters: <span id="n-clusters-value">2</span></label>
+                                        <div id="clusters-warning" class="text-xs text-amber-500 hidden">Need ≥ 5 articles</div>
+                                    </div>
+                                    <input type="range" id="n-clusters-slider" class="slider w-full" min="2" max="5" value="2" disabled>
+                                    <span class="tooltiptext">Group similar articles together. Each cluster represents a distinct theme or perspective</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div class="tooltip">
+                                        <label class="block text-xs font-medium text-foreground">Sentiment</label>
+                                        <select id="sentiment-model-select" class="input-field w-full text-xs py-1">
+                                            <option value="vader" selected>VADER</option>
+                                            <option value="textblob">TextBlob</option>
+                                            <option value="both">Both</option>
+                                        </select>
+                                        <span class="tooltiptext">Choose how to analyze article sentiment (positive/negative tone). VADER works best for news, TextBlob for general text</span>
+                                    </div>
+                                    <div class="tooltip">
+                                        <label class="block text-xs font-medium text-foreground">Readability</label>
+                                        <select id="readability-select" class="input-field w-full text-xs py-1">
+                                            <option value="flesch" selected>Flesch</option>
+                                            <option value="dale_chall">Dale-Chall</option>
+                                            <option value="both">Both</option>
+                                        </select>
+                                        <span class="tooltiptext">Measure how easy articles are to read. Flesch is common, Dale-Chall focuses on word complexity</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Visualization Settings -->
+                            <div class="space-y-2 p-2 bg-secondary/50 rounded-lg">
+                                <h4 class="text-xs font-medium text-foreground">Visualization Settings</h4>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div class="tooltip">
+                                        <label class="block text-xs font-medium text-foreground">Chart Type</label>
+                                        <select id="viz-type-select" class="input-field w-full text-xs py-1">
+                                            <option value="pca" selected>PCA</option>
+                                            <option value="tsne">t-SNE</option>
+                                            <option value="both">Both</option>
+                                        </select>
+                                        <span class="tooltiptext">How to visualize article relationships. PCA is faster, t-SNE shows patterns better but takes longer</span>
+                                    </div>
+                                    <div class="tooltip">
+                                        <label class="block text-xs font-medium text-foreground">Word Cloud</label>
+                                        <select id="wordcloud-select" class="input-field w-full text-xs py-1">
+                                            <option value="none" selected>None</option>
+                                            <option value="overall">Overall</option>
+                                            <option value="per_cluster">Per Cluster</option>
+                                        </select>
+                                        <span class="tooltiptext">Create word clouds showing most common terms. Choose between one overall cloud or separate ones for each cluster</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Run Pipeline Button -->
+                        <div class="mt-3">
+                            <button onclick="validateAndRunPipeline()" class="btn-primary w-full text-sm py-2" aria-label="Run the analytics pipeline">Run Pipeline</button>
+                            <div id="pipeline-warning" class="text-xs text-amber-500 text-center mt-1 hidden"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Show/hide sections
+        function showSection(section) {
+            // Hide all sections
+            document.querySelectorAll('.content-section').forEach(el => el.classList.add('hidden'));
+            // Remove active class from all nav items
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active', 'bg-primary', 'text-primary-foreground'));
+            // Show selected section
+            document.getElementById('section-' + section).classList.remove('hidden');
+            // Add active class to selected nav item
+            document.getElementById('nav-' + section).classList.add('active', 'bg-primary', 'text-primary-foreground');
+        }
+
+        // Toggle settings
+        function toggleCredible() {
+            credibleOnly = !credibleOnly;
+            document.getElementById('credible-toggle').classList.toggle('active', credibleOnly);
+        }
+
+        function toggleImages() {
+            includeImages = !includeImages;
+            document.getElementById('images-toggle').classList.toggle('active', includeImages);
+        }
+
+        function toggleAdvancedSettings() {
+            const advancedSettings = document.getElementById('advanced-settings');
+            const icon = document.getElementById('advanced-settings-icon');
+            const isHidden = advancedSettings.classList.contains('hidden');
+            
+            if (isHidden) {
+                advancedSettings.classList.remove('hidden');
+                icon.style.transform = 'rotate(180deg)';
+            } else {
+                advancedSettings.classList.add('hidden');
+                icon.style.transform = 'rotate(0deg)';
+            }
+        }
+
+        
+
+        // Global state
+        let currentSection = 'home';
+        let credibleOnly = false;
+        let includeImages = false;
+        let maxArticles = 30; // Increased to meet minimum requirements
+        let nTopics = 3;     // Reduced for better results with smaller datasets
+        let nClusters = 2;   // Minimum for meaningful clustering
+        let language = 'en';
+        let dateRange = 7;
+    // exportFormat removed — export settings UI was removed from the panel
+        let sentimentModel = 'vader';
+        let readabilityMetric = 'flesch';
+        let vizType = 'pca'; // PCA works better with small datasets
+        let wordcloudType = 'overall';
+
+        function validateSettings() {
+            const maxArticles = parseInt(document.getElementById('max-articles-slider').value);
+            const nTopics = parseInt(document.getElementById('n-topics-slider').value);
+            const nClusters = parseInt(document.getElementById('n-clusters-slider').value);
+            const keywords = document.getElementById('keywords').value.split(',').filter(k => k.trim());
+            const warnings = [];
+
+            // Reset warnings
+            document.getElementById('max-articles-warning').classList.add('hidden');
+            document.getElementById('topics-warning').classList.add('hidden');
+            document.getElementById('clusters-warning').classList.add('hidden');
+            document.getElementById('pipeline-warning').classList.add('hidden');
+
+            // Validate minimum articles
+            if (maxArticles < 5) {
+                document.getElementById('max-articles-warning').classList.remove('hidden');
+                warnings.push('Minimum 5 articles required for analysis');
+            }
+
+            // Adjust topics based on article count
+            const recommendedTopics = Math.min(Math.floor(maxArticles / 5), nTopics);
+            if (nTopics > recommendedTopics) {
+                document.getElementById('n-topics-slider').value = recommendedTopics;
+                warnings.push(`Topics adjusted to ${recommendedTopics} based on article count`);
+            }
+
+            // Adjust clusters based on article count
+            const recommendedClusters = Math.min(Math.floor(maxArticles / 5), nClusters);
+            if (nClusters > recommendedClusters) {
+                document.getElementById('n-clusters-slider').value = recommendedClusters;
+                warnings.push(`Clusters adjusted to ${recommendedClusters} based on article count`);
+            }
+
+            // Check keywords
+            if (keywords.length < 2) {
+                warnings.push('Consider adding more keywords to ensure enough results');
+            }
+
+            return warnings;
+        }
+
+        function validateAndRunPipeline() {
+            const warnings = validateSettings();
+            if (warnings.length > 0) {
+                const warningElement = document.getElementById('pipeline-warning');
+                warningElement.textContent = warnings[0];
+                warningElement.classList.remove('hidden');
+                return;
+            }
+            runPipeline();
+        }
+
+        document.getElementById('max-articles-slider').addEventListener('input', function() {
+            const value = parseInt(this.value);
+            document.getElementById('max-articles-value').textContent = value;
+            maxArticles = value;
+
+            // Update slider states
+            const topicsSlider = document.getElementById('n-topics-slider');
+            const clustersSlider = document.getElementById('n-clusters-slider');
+            const topicsWarning = document.getElementById('topics-warning');
+            const clustersWarning = document.getElementById('clusters-warning');
+
+            if (value >= 5) {
+                topicsSlider.disabled = false;
+                clustersSlider.disabled = false;
+                topicsSlider.style.opacity = '1';
+                clustersSlider.style.opacity = '1';
+                topicsWarning.classList.add('hidden');
+                clustersWarning.classList.add('hidden');
+            } else {
+                topicsSlider.disabled = true;
+                clustersSlider.disabled = true;
+                topicsSlider.style.opacity = '0.5';
+                clustersSlider.style.opacity = '0.5';
+                if (value < 5) {
+                    topicsWarning.classList.remove('hidden');
+                    clustersWarning.classList.remove('hidden');
+                }
+            }
+
+            validateSettings();
+        });
+
+        document.getElementById('n-topics-slider').addEventListener('input', function() {
+            document.getElementById('n-topics-value').textContent = this.value;
+            nTopics = parseInt(this.value);
+            validateSettings();
+        });
+
+        document.getElementById('n-clusters-slider').addEventListener('input', function() {
+            document.getElementById('n-clusters-value').textContent = this.value;
+            nClusters = parseInt(this.value);
+            validateSettings();
+        });
+
+        document.getElementById('language-select').addEventListener('change', function() {
+            language = this.value;
+        });
+
+        document.getElementById('date-range-select').addEventListener('change', function() {
+            dateRange = parseInt(this.value);
+        });
+
+        // export-format-select removed from DOM; skip attaching listener
+
+        document.getElementById('sentiment-model-select').addEventListener('change', function() {
+            sentimentModel = this.value;
+        });
+
+        document.getElementById('readability-select').addEventListener('change', function() {
+            readabilityMetric = this.value;
+        });
+
+        document.getElementById('viz-type-select').addEventListener('change', function() {
+            vizType = this.value;
+        });
+
+        document.getElementById('wordcloud-select').addEventListener('change', function() {
+            wordcloudType = this.value;
+        });
+
+        // Dynamic slider enabling based on max articles
+        document.getElementById('max-articles-slider').addEventListener('input', function() {
+            const value = parseInt(this.value);
+            document.getElementById('max-articles-value').textContent = value;
+            maxArticles = value;
+
+            // Enable/disable topic and cluster sliders based on article count
+            const topicsSlider = document.getElementById('n-topics-slider');
+            const clustersSlider = document.getElementById('n-clusters-slider');
+
+            if (value >= 5) {
+                topicsSlider.disabled = false;
+                clustersSlider.disabled = false;
+                topicsSlider.style.opacity = '1';
+                clustersSlider.style.opacity = '1';
+            } else {
+                topicsSlider.disabled = true;
+                clustersSlider.disabled = true;
+                topicsSlider.style.opacity = '0.5';
+                clustersSlider.style.opacity = '0.5';
+            }
+        });
+
+        function appendLog(message, type = 'info') {
+            const logsMainContainer = document.getElementById('logs-main-container');
+            if (!logsMainContainer) {
+                console.error('Logs container not found');
+                return;
+            }
+
+            const logEntry = document.createElement('div');
+            logEntry.className = 'mb-2';
+            
+            // Add color coding for different message types
+            let messageClass = '';
+            switch(type) {
+                case 'error':
+                    messageClass = 'text-red-500';
+                    break;
+                case 'warning':
+                    messageClass = 'text-amber-500';
+                    break;
+                case 'success':
+                    messageClass = 'text-green-500';
+                    break;
+                default:
+                    messageClass = 'text-muted-foreground';
+            }
+            
+            logEntry.innerHTML = `
+                <span class="text-muted-foreground">[${new Date().toLocaleTimeString()}]</span>
+                <span class="${messageClass}">${message}</span>
+            `;
+
+            // Clear welcome message if it exists
+            const welcomeMsg = logsMainContainer.querySelector('.text-muted-foreground.text-sm.mb-4');
+            if (welcomeMsg) {
+                welcomeMsg.remove();
+            }
+
+            logsMainContainer.appendChild(logEntry);
+            logsMainContainer.scrollTop = logsMainContainer.scrollHeight;
+        }
+
+        // Clear logs function
+        function clearLogs() {
+            const logsMainContainer = document.getElementById('logs-main-container');
+            if (!logsMainContainer) return;
+            logsMainContainer.innerHTML = `
+                <div class="text-muted-foreground text-sm mb-4">
+                    <p><strong>Logs cleared.</strong></p>
+                    <p class="mt-2"><em>Start the pipeline to generate new logs.</em></p>
+                </div>
+            `;
+        }
+
+        async function validateAndRunPipeline() {
+            const params = getParameters();
+            
+            try {
+                // First validate parameters
+                const validateResponse = await fetch('/validate_params', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(params)
+                });
+
+                const validation = await validateResponse.json();
+                
+                if (!validation.valid) {
+                    // Show validation errors
+                    let errorMessages = [];
+                    for (const category in validation.errors) {
+                        validation.errors[category].forEach(error => {
+                            errorMessages.push(error);
+                        });
+                    }
+                    document.getElementById('pipeline-warning').textContent = errorMessages[0];
+                    document.getElementById('pipeline-warning').classList.remove('hidden');
+                    return;
+                }
+
+                // Hide any previous warnings
+                document.getElementById('pipeline-warning').classList.add('hidden');
+                
+                // Start the pipeline with validated parameters
+                await runPipeline(validation.normalized_params);
+            } catch (error) {
+                document.getElementById('pipeline-warning').textContent = 'Error validating parameters: ' + error.message;
+                document.getElementById('pipeline-warning').classList.remove('hidden');
+            }
+        }
+
+        function getParameters() {
+            // Get keywords and filter out empty strings
+            const keywordsInput = document.getElementById('keywords').value;
+            const keywords = keywordsInput ? keywordsInput.split(',').map(k => k.trim()).filter(k => k) : ['AI'];
+            
+            return {
+                // Article settings
+                keywords: keywords,
+                results_per_keyword: parseInt(document.getElementById('results-slider').value),
+                max_articles: parseInt(document.getElementById('max-articles-slider').value),
+                language: document.getElementById('language-select').value,
+                date_range: parseInt(document.getElementById('date-range-select').value),
+                only_credible: document.getElementById('credible-toggle').classList.contains('active'),
+                include_images: document.getElementById('images-toggle').classList.contains('active'),
+                
+                // Analysis settings
+                n_topics: parseInt(document.getElementById('n-topics-slider').value),
+                n_clusters: parseInt(document.getElementById('n-clusters-slider').value),
+                sentiment_model: document.getElementById('sentiment-model-select').value,
+                readability_metric: document.getElementById('readability-select').value,
+                
+                // Visualization settings
+                viz_type: document.getElementById('viz-type-select').value,
+                wordcloud_type: document.getElementById('wordcloud-select').value,
+                
+                // Export settings removed from frontend
+            };
+        }
+
+        async function runPipeline(params) {
+            const progressFooter = document.getElementById('progress-footer');
+            const progressFill = document.getElementById('progress-fill-footer');
+
+            if (progressFooter) progressFooter.classList.remove('hidden');
+            if (progressFill) progressFill.style.width = '0%';
+
+            appendLog('Pipeline started with keywords: ' + params.keywords.join(', '));
+            appendLog('Settings: Credible only: ' + params.only_credible + ', Max articles: ' + params.max_articles + ', Topics: ' + params.n_topics + ', Clusters: ' + params.n_clusters);
+
+            try {
+                const response = await fetch('/run_step', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        step: 'full_pipeline',
+                        params: params
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Pipeline failed to start');
+                }
+
+                // Poll for status updates
+                const statusInterval = setInterval(async () => {
+                    try {
+                        const statusResponse = await fetch('/status');
+                        const status = await statusResponse.json();
+
+                        if (progressFill) progressFill.style.width = status.progress + '%';
+
+                        // Append new logs
+                        if (status.log && Array.isArray(status.log)) {
+                            status.log.forEach(log => {
+                                const logsMainContainer = document.getElementById('logs-main-container');
+                                if (logsMainContainer && !logsMainContainer.textContent.includes(log)) {
+                                    appendLog(log);
+                                }
+                            });
+                        }
+
+                        // Handle all possible status updates
+                        if (status.error) {
+                            appendLog('Error: ' + status.error);
+                        }
+                        
+                        if (status.warning) {
+                            appendLog('Warning: ' + status.warning);
+                        }
+                        
+                        if (status.step === 'completed') {
+                            clearInterval(statusInterval);
+                            appendLog('Pipeline completed. Check logs for any warnings.');
+                            setTimeout(() => {
+                                if (progressFooter) progressFooter.classList.add('hidden');
+                                // Enable other sections with a delay to ensure all files are ready
+                                setTimeout(() => {
+                                    enableSections();
+                                    // Force chart refresh
+                                    const chartsContent = document.getElementById('charts-content');
+                                    if (chartsContent) {
+                                        const images = chartsContent.getElementsByTagName('img');
+                                        for (let img of images) {
+                                            const src = img.src;
+                                            img.src = src + (src.includes('?') ? '&' : '?') + 't=' + new Date().getTime();
+                                        }
+                                        const iframes = chartsContent.getElementsByTagName('iframe');
+                                        for (let iframe of iframes) {
+                                            const src = iframe.src;
+                                            iframe.src = src + (src.includes('?') ? '&' : '?') + 't=' + new Date().getTime();
+                                        }
+                                    }
+                                }, 1000);
+                            }, 500);
+                        } else if (status.step === 'error') {
+                            clearInterval(statusInterval);
+                            appendLog('Pipeline failed. Please check the logs for details.');
+                            if (progressFooter) progressFooter.classList.add('hidden');
+                            // Show error in pipeline warning
+                            const warningElement = document.getElementById('pipeline-warning');
+                            if (warningElement) {
+                                warningElement.textContent = status.error || 'Pipeline failed with unknown error';
+                                warningElement.classList.remove('hidden');
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Error fetching status:', error);
+                    }
+                }, 1000);
+
+            } catch (error) {
+                appendLog('Error starting pipeline: ' + error.message);
+                if (progressFooter) progressFooter.classList.add('hidden');
+            }
+        }
+
+        async function enableSections() {
+            // Enable navigation to other sections
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('opacity-50', 'cursor-not-allowed');
+            });
+            // Load analytics data
+            await Promise.all([
+                loadAnalytics(),
+                loadCharts(),
+                updateReportsDisplay()
+            ]);
+        }
+
+        async function loadAnalytics() {
+            try {
+                const response = await fetch('/get_analytics');
+                if (response.ok) {
+                    const data = await response.json();
+                    // Update analytics section with real data
+                    updateAnalyticsDisplay(data);
+                }
+            } catch (error) {
+                console.error('Error loading analytics:', error);
+            }
+        }
+
+        async function loadCharts() {
+            try {
+                const response = await fetch('/get_data');
+                if (response.ok) {
+                    const data = await response.json();
+                    // Update charts section with real data
+                    await updateChartsDisplay(data);
+                }
+            } catch (error) {
+                console.error('Error loading charts:', error);
+            }
+        }
+
+        function updateAnalyticsDisplay(data) {
+            const analyticsContent = document.getElementById('analytics-content');
+            // Build sentiment summary table if available
+            // Format sentiment summary into a readable table (round numbers)
+            const sentimentSummaryHtml = (data.sentiment_summary && Object.keys(data.sentiment_summary).length) ? (() => {
+                const rows = Object.entries(data.sentiment_summary).map(([method, stats]) => {
+                    if (!stats || typeof stats !== 'object') {
+                        return `<div class="text-sm text-muted-foreground"><strong>${method}:</strong> ${String(stats)}</div>`;
+                    }
+
+                    const safe = (k) => (stats[k] !== undefined && stats[k] !== null) ? Number(stats[k]).toFixed(3) : 'N/A';
+
+                    return `
+                        <div class="mb-2">
+                            <div class="text-sm font-semibold">${method.replace(/_/g, ' ').toUpperCase()}</div>
+                            <div class="text-sm text-muted-foreground">
+                                Count: ${stats.count || 'N/A'} &nbsp; • &nbsp; Mean: ${safe('mean')} &nbsp; • &nbsp; Std: ${safe('std')}
+                                <div class="text-xs text-muted-foreground">Min: ${safe('min')} &nbsp; • &nbsp; 25%: ${safe('25%')} &nbsp; • &nbsp; 50%: ${safe('50%')} &nbsp; • &nbsp; 75%: ${safe('75%')} &nbsp; • &nbsp; Max: ${safe('max')}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="bg-secondary p-4 rounded-xl">
+                        <h4 class="text-sm font-semibold mb-2">Sentiment Summary</h4>
+                        ${rows}
+                    </div>
+                `;
+            })() : '';
+
+            // Cluster counts table
+            const clusterCounts = data.cluster_counts || {};
+            const clusterHtml = Object.keys(clusterCounts).length ? `
+                <div class="bg-secondary p-4 rounded-xl">
+                    <h4 class="text-sm font-semibold mb-2">Cluster Breakdown</h4>
+                    <div class="text-sm text-muted-foreground">
+                        ${Object.entries(clusterCounts).map(([c, cnt]) => `<div>Cluster ${c}: ${cnt}</div>`).join('')}
+                    </div>
+                </div>
+            ` : '';
+
+            // Topic counts
+            const topicCounts = data.topic_counts || {};
+            const topicCountsHtml = Object.keys(topicCounts).length ? `
+                <div class="bg-secondary p-4 rounded-xl">
+                    <h4 class="text-sm font-semibold mb-2">Topic Counts</h4>
+                    <div class="text-sm text-muted-foreground">
+                        ${Object.entries(topicCounts).map(([t, cnt]) => `<div>${t}: ${cnt}</div>`).join('')}
+                    </div>
+                </div>
+            ` : '';
+
+            // Safely extract values with fallbacks
+            const totalArticles = Number(data.total_articles) || 0;
+            const sentimentScoreValue = (data && typeof data.sentiment_score === 'number') ? data.sentiment_score : null;
+            const topKeyword = (data && data.top_keyword) ? data.top_keyword : null;
+            const topKeywordsArr = (data && Array.isArray(data.top_keywords)) ? data.top_keywords : [];
+
+            // Prepare cluster HTML (sorted by cluster id if numeric)
+            const clusterCountsObj = data.cluster_counts || {};
+            const clusterEntries = Object.entries(clusterCountsObj).map(([k, v]) => ({k, v: Number(v)}));
+            clusterEntries.sort((a,b) => {
+                // try numeric sort first
+                const na = Number(a.k);
+                const nb = Number(b.k);
+                if (!isNaN(na) && !isNaN(nb)) return na - nb;
+                return String(a.k).localeCompare(String(b.k));
+            });
+            const clusterHtmlSafe = clusterEntries.length ? `
+                <div class="bg-secondary p-4 rounded-xl">
+                    <h4 class="text-sm font-semibold mb-2">Cluster Breakdown</h4>
+                    <div class="text-sm text-muted-foreground">
+                        ${clusterEntries.map(e => `<div>Cluster ${e.k}: ${e.v}</div>`).join('')}
+                    </div>
+                </div>
+            ` : '';
+
+            // Prepare topic counts display (label nicely)
+            const topicCountsObj = data.topic_counts || {};
+            const topicEntries = Object.entries(topicCountsObj).map(([k, v]) => ({k, v: Number(v)}));
+            topicEntries.sort((a,b) => (Number(a.k) || 0) - (Number(b.k) || 0));
+            const topicCountsHtmlSafe = topicEntries.length ? `
+                <div class="bg-secondary p-4 rounded-xl">
+                    <h4 class="text-sm font-semibold mb-2">Topic Counts</h4>
+                    <div class="text-sm text-muted-foreground">
+                        ${topicEntries.map(e => `<div>Topic ${e.k}: ${e.v}</div>`).join('')}
+                    </div>
+                </div>
+            ` : '';
+
+            // Build a simple plain-English summary for non-technical users
+            // Determine sentiment label from mean sentiment (if available)
+            const sentimentMean = (data && data.sentiment_summary && Object.values(data.sentiment_summary).length) ?
+                (data.sentiment_summary.vader_compound && data.sentiment_summary.vader_compound.mean ? Number(data.sentiment_summary.vader_compound.mean) : (data.sentiment_summary.textblob_polarity && data.sentiment_summary.textblob_polarity.mean ? Number(data.sentiment_summary.textblob_polarity.mean) : sentimentScoreValue))
+                : sentimentScoreValue;
+
+            let sentimentLabel = 'N/A';
+            if (sentimentMean !== null && !isNaN(sentimentMean)) {
+                if (sentimentMean > 0.05) sentimentLabel = 'Mostly Positive';
+                else if (sentimentMean < -0.05) sentimentLabel = 'Mostly Negative';
+                else sentimentLabel = 'Mixed / Neutral';
+            }
+
+            // Top topics by count (descending)
+            const topTopicsByCount = topicEntries.slice().sort((a,b)=>b.v-a.v).slice(0,5).map(e=>`${e.k} (${e.v})`);
+
+            // Largest cluster share
+            const totalClusterCount = clusterEntries.reduce((s, e) => s + (Number(e.v) || 0), 0) || totalArticles || 0;
+            let largestClusterText = 'N/A';
+            if (clusterEntries.length && totalClusterCount > 0) {
+                const largest = clusterEntries.reduce((a,b)=> a.v>b.v?a:b);
+                const pct = ((largest.v/totalClusterCount)*100).toFixed(0);
+                largestClusterText = `Cluster ${largest.k} (${largest.v} articles, ${pct}% of sample)`;
+            }
+
+            analyticsContent.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="bg-secondary p-6 rounded-xl">
+                        <h3 class="text-lg font-semibold mb-2">Total Articles</h3>
+                        <p class="text-3xl font-bold text-primary">${totalArticles.toLocaleString()}</p>
+                        <p class="text-sm text-muted-foreground">Articles analyzed in this run</p>
+                    </div>
+                    <div class="bg-secondary p-6 rounded-xl">
+                        <h3 class="text-lg font-semibold mb-2">Overall Sentiment</h3>
+                        <p class="text-3xl font-bold text-primary">${sentimentLabel}</p>
+                        <p class="text-sm text-muted-foreground">Mean sentiment: ${sentimentMean !== null ? Number(sentimentMean).toFixed(3) : 'N/A'} (scale approx. -1 to 1)</p>
+                    </div>
+                    <div class="bg-secondary p-6 rounded-xl">
+                        <h3 class="text-lg font-semibold mb-2">Top Keyword</h3>
+                        <p class="text-3xl font-bold text-primary">${topKeyword || (topKeywordsArr.length ? topKeywordsArr[0] : 'N/A')}</p>
+                        <p class="text-sm text-muted-foreground">Most frequently occurring keyword</p>
+                    </div>
+                </div>
+
+                <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    ${sentimentSummaryHtml}
+                    ${clusterHtmlSafe}
+                    ${topicCountsHtmlSafe}
+                    <div class="bg-secondary p-4 rounded-xl">
+                        <h4 class="text-sm font-semibold mb-2">Top Keywords</h4>
+                        <p class="text-sm text-muted-foreground">${topKeywordsArr.length ? topKeywordsArr.join(', ') : 'N/A'}</p>
+                    </div>
+                </div>
+
+                <div class="mt-8">
+                    <h3 class="text-xl font-semibold mb-4">Key Insights</h3>
+                    <ul class="space-y-2 text-muted-foreground">
+                        ${Array.isArray(data.insights) && data.insights.length ? data.insights.map(insight => `<li>• ${insight}</li>`).join('') : '<li>• No insights available yet</li>'}
+                    </ul>
+
+                    <div class="mt-6 bg-secondary p-4 rounded-lg">
+                        <h4 class="text-sm font-semibold mb-2">In plain English</h4>
+                        <p class="text-sm text-muted-foreground mb-2">Most articles are: <strong>${sentimentLabel}</strong>.</p>
+                        <p class="text-sm text-muted-foreground mb-2">Top topics: <strong>${topTopicsByCount.length ? topTopicsByCount.join(', ') : 'N/A'}</strong>.</p>
+                        <p class="text-sm text-muted-foreground mb-2">Largest cluster: <strong>${largestClusterText}</strong>.</p>
+                        <p class="text-sm text-muted-foreground"><strong>Recommendation:</strong> Increase <em>Max Articles</em> or add more keywords to improve topic and cluster accuracy.</p>
+                    </div>
+                </div>
+            `;
+
+            analyticsContent.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="bg-secondary p-6 rounded-xl">
+                        <h3 class="text-lg font-semibold mb-2">Total Articles</h3>
+                        <p class="text-3xl font-bold text-primary">${totalArticles.toLocaleString()}</p>
+                        <p class="text-sm text-muted-foreground">Processed articles</p>
+                    </div>
+                    <div class="bg-secondary p-6 rounded-xl">
+                        <h3 class="text-lg font-semibold mb-2">Sentiment (summary)</h3>
+                        <p class="text-3xl font-bold text-primary">${sentimentScoreValue !== null ? sentimentScoreValue.toFixed(3) : 'N/A'}</p>
+                        <p class="text-sm text-muted-foreground">Mean sentiment (if available)</p>
+                    </div>
+                    <div class="bg-secondary p-6 rounded-xl">
+                        <h3 class="text-lg font-semibold mb-2">Top Keyword</h3>
+                        <p class="text-3xl font-bold text-primary">${topKeyword || (topKeywordsArr.length ? topKeywordsArr[0] : 'N/A')}</p>
+                        <p class="text-sm text-muted-foreground">Most frequent</p>
+                    </div>
+                </div>
+
+                <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    ${sentimentSummaryHtml}
+                    ${clusterHtmlSafe}
+                    ${topicCountsHtmlSafe}
+                    <div class="bg-secondary p-4 rounded-xl">
+                        <h4 class="text-sm font-semibold mb-2">Top Keywords</h4>
+                        <p class="text-sm text-muted-foreground">${topKeywordsArr.length ? topKeywordsArr.join(', ') : 'N/A'}</p>
+                    </div>
+                </div>
+
+                <div class="mt-8">
+                    <h3 class="text-xl font-semibold mb-4">Key Insights</h3>
+                    <ul class="space-y-2 text-muted-foreground">
+                        ${Array.isArray(data.insights) && data.insights.length ? data.insights.map(insight => `<li>• ${insight}</li>`).join('') : '<li>• No insights available yet</li>'}
+                    </ul>
+                </div>
+            `;
+        }
+
+        // Helper function to show data preview
+        function getResultsCount() {
+            const el = document.getElementById('results-slider');
+            const v = el ? parseInt(el.value) : 10;
+            return isNaN(v) ? 10 : v;
+        }
+
+        function showDataPreview(container, data) {
+            if (!container || !data) return;
+            const resultsCount = getResultsCount();
+            const previewSection = document.createElement('div');
+            previewSection.className = 'mb-6';
+            previewSection.innerHTML = `
+                <h3 class="text-lg font-semibold mb-4">Article Data Preview</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse border border-border">
+                        <thead>
+                            <tr class="bg-secondary">
+                                <th class="border border-border p-2">URL</th>
+                                <th class="border border-border p-2">Text Preview</th>
+                                <th class="border border-border p-2">Sentiment</th>
+                                <th class="border border-border p-2">Cluster</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${data && data.length > 0 ? data.slice(0, resultsCount).map(row => `
+                                <tr>
+                                    <td class="border border-border p-2 text-sm">${row.url || 'N/A'}</td>
+                                    <td class="border border-border p-2 text-sm">${row.cleaned_text ? row.cleaned_text.substring(0, 100) + '...' : 'N/A'}</td>
+                                    <td class="border border-border p-2 text-sm">${typeof row.sentiment === 'number' ? row.sentiment.toFixed(2) : (row.sentiment || 'N/A')}</td>
+                                    <td class="border border-border p-2 text-sm">${row.cluster !== undefined ? row.cluster : 'N/A'}</td>
+                                </tr>
+                            `).join('') : '<tr><td colspan="4" class="border border-border p-4 text-center text-muted-foreground">No data available</td></tr>'}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            // Clear existing content and add preview
+            container.innerHTML = '';
+            container.appendChild(previewSection);
+        }
+
+        async function updateChartsDisplay(data) {
+            const chartsContent = document.getElementById('charts-content');
+            if (!chartsContent) return;
+            
+            try {
+                // First show data preview even if charts fail
+                showDataPreview(chartsContent, data);
+
+                // Add a small matrix/info box with quick stats
+                const sampleSize = data ? data.length : 0;
+                const clusterCounts = (await fetch('/get_analytics').then(r=>r.ok?r.json():{}).catch(()=>({}))).cluster_counts || {};
+                const sentimentScore = (await fetch('/get_analytics').then(r=>r.ok?r.json():{}).catch(()=>({}))).sentiment_score || 0;
+                const matrixBox = document.createElement('div');
+                matrixBox.className = 'mb-4 grid grid-cols-1 md:grid-cols-3 gap-4';
+                matrixBox.innerHTML = `
+                    <div class="bg-secondary p-4 rounded-xl">
+                        <h4 class="font-semibold mb-2">Sample Size</h4>
+                        <div class="text-2xl font-bold">${sampleSize}</div>
+                        <div class="text-sm text-muted-foreground">Articles used for charts</div>
+                    </div>
+                    <div class="bg-secondary p-4 rounded-xl">
+                        <h4 class="font-semibold mb-2">Overall Sentiment</h4>
+                        <div class="text-2xl font-bold">${sentimentScore ? sentimentScore.toFixed(1) : '0.0'}/10</div>
+                        <div class="text-sm text-muted-foreground">Higher = more positive</div>
+                    </div>
+                    <div class="bg-secondary p-4 rounded-xl">
+                        <h4 class="font-semibold mb-2">Cluster Distribution</h4>
+                        <div class="text-sm text-muted-foreground">
+                            ${Object.entries(clusterCounts).length ? Object.entries(clusterCounts).map(([c, cnt]) => `<div>Cluster ${c}: ${cnt}</div>`).join('') : 'N/A'}
+                        </div>
+                    </div>
+                `;
+                chartsContent.appendChild(matrixBox);
+
+                // Add sample size warning if needed
+                if (data && data.length < 30) {
+                    const warning = document.createElement('div');
+                    warning.className = 'bg-amber-50 border-l-4 border-amber-500 p-4 mb-4';
+                    warning.innerHTML = `
+                        <h4 class="text-amber-800 font-medium mb-2">Limited Sample Size</h4>
+                        <ul class="text-amber-700 text-sm space-y-1">
+                            <li>• Current sample size: ${data.length} articles</li>
+                            <li>• t-SNE visualization requires 30+ articles (disabled)</li>
+                            <li>• Clustering accuracy may be reduced</li>
+                            <li>• Consider increasing Max Articles in settings</li>
+                        </ul>
+                    `;
+                    chartsContent.appendChild(warning);
+                }
+                
+                // Then try to fetch and display charts
+                const response = await fetch('/get_charts');
+                if (!response.ok) {
+                    throw new Error('Failed to fetch charts');
+                }
+                const charts = await response.json();
+                
+                chartsContent.innerHTML = `
+                <div class="mb-6">
+                    <div class="overflow-x-auto">
+                        <table class="w-full border-collapse border border-border">
+                            <thead>
+                                <tr class="bg-secondary">
+                                    <th class="border border-border p-2">URL</th>
+                                    <th class="border border-border p-2">Text Preview</th>
+                                    <th class="border border-border p-2">Sentiment</th>
+                                    <th class="border border-border p-2">Cluster</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${data && data.length > 0 ? data.slice(0, getResultsCount()).map(row => {
+                                    // Handle sentiment display with proper type checking
+                                    let sentimentDisplay = 'N/A';
+                                    if (row.sentiment !== null && row.sentiment !== undefined) {
+                                        if (typeof row.sentiment === 'number') {
+                                            sentimentDisplay = row.sentiment.toFixed(2);
+                                        } else if (typeof row.sentiment === 'string' && !isNaN(parseFloat(row.sentiment))) {
+                                            sentimentDisplay = parseFloat(row.sentiment).toFixed(2);
+                                        } else {
+                                            sentimentDisplay = String(row.sentiment);
+                                        }
+                                    }
+                                    return `
+                                    <tr>
+                                        <td class="border border-border p-2 text-sm">${row.url || 'N/A'}</td>
+                                        <td class="border border-border p-2 text-sm">${row.cleaned_text ? row.cleaned_text.substring(0, 100) + '...' : 'N/A'}</td>
+                                        <td class="border border-border p-2 text-sm">${sentimentDisplay}</td>
+                                        <td class="border border-border p-2 text-sm">${row.cluster !== undefined ? row.cluster : 'N/A'}</td>
+                                    </tr>
+                                `}).join('') : '<tr><td colspan="4" class="border border-border p-4 text-center text-muted-foreground">No data available</td></tr>'}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="mt-8">
+                    <div class="grid grid-cols-1 gap-6">
+                        ${charts.static_plots.map(path => {
+                            // Try different possible paths
+                            const possiblePaths = [
+                                path,
+                                path.replace('/reports/', '/'),
+                                path.replace('/reports/', '/static/'),
+                                path.replace('/reports/', '/exports/'),
+                                path.startsWith('/') ? path.substring(1) : path
+                            ];
+                            return `
+                            <div class="bg-secondary p-6 rounded-xl">
+                                <img src="${possiblePaths[0]}" 
+                                    data-paths='${JSON.stringify(possiblePaths)}'
+                                    data-current-path="0"
+                                    data-attempts="0"
+                                    alt="Visualization" 
+                                    class="w-full" 
+                                    style="display: none"
+                                    onload="this.style.display='block'" 
+                                    onerror="(() => {
+                                        const img = this;
+                                        const paths = JSON.parse(img.dataset.paths);
+                                        const currentPathIndex = parseInt(img.dataset.currentPath);
+                                        const attempts = parseInt(img.dataset.attempts);
+                                        
+                                        // Try next path or retry current with timestamp
+                                        if (currentPathIndex < paths.length - 1) {
+                                            img.dataset.currentPath = currentPathIndex + 1;
+                                            img.src = paths[currentPathIndex + 1];
+                                        } else if (attempts < 2) { // Limit retries
+                                            img.dataset.attempts = attempts + 1;
+                                            setTimeout(() => {
+                                                img.src = paths[currentPathIndex] + '?t=' + new Date().getTime();
+                                            }, Math.pow(2, attempts) * 1000);
+                                        } else {
+                                            img.parentElement.innerHTML = '<p class=\\'text-center text-muted-foreground p-4\\'>Chart not found or still generating...</p>';
+                                        }
+                                    })()"
+                                >
+                            </div>
+                        `}).join('')}
+                    </div>
+                </div>
+                
+                <div class="mt-8">
+                    <div class="grid grid-cols-1 gap-6">
+                        ${charts.interactive_plots.map(path => {
+                            // Try different possible paths
+                            const possiblePaths = [
+                                path,
+                                path.replace('/reports/', '/'),
+                                path.replace('/reports/', '/static/'),
+                                path.replace('/reports/', '/exports/'),
+                                path.startsWith('/') ? path.substring(1) : path
+                            ];
+                            return `
+                            <div class="bg-secondary p-6 rounded-xl">
+                                <iframe 
+                                    data-paths='${JSON.stringify(possiblePaths)}'
+                                    data-current-path="0"
+                                    data-attempts="0"
+                                    src="${possiblePaths[0]}" 
+                                    frameborder="0" 
+                                    width="100%" 
+                                    height="600px"
+                                    style="display: none"
+                                    onload="(() => {
+                                        const frame = this;
+                                        try {
+                                            frame.contentWindow.document;
+                                            frame.style.display = 'block';
+                                        } catch(e) {
+                                            const paths = JSON.parse(frame.dataset.paths);
+                                            const currentPathIndex = parseInt(frame.dataset.currentPath);
+                                            const attempts = parseInt(frame.dataset.attempts);
+                                            
+                                            if (currentPathIndex < paths.length - 1) {
+                                                frame.dataset.currentPath = currentPathIndex + 1;
+                                                frame.src = paths[currentPathIndex + 1];
+                                            } else if (attempts < 2) {
+                                                frame.dataset.attempts = attempts + 1;
+                                                setTimeout(() => {
+                                                    frame.src = paths[currentPathIndex] + '?t=' + new Date().getTime();
+                                                }, Math.pow(2, attempts) * 1000);
+                                            } else {
+                                                frame.parentElement.innerHTML = '<p class=\\'text-center text-muted-foreground p-4\\'>Interactive visualization not found or still generating...</p>';
+                                            }
+                                        }
+                                    })()"
+                                    onerror="this.parentElement.innerHTML='<p class=\\'text-center text-muted-foreground p-4\\'>Interactive visualization loading...</p>'">
+                                </iframe>
+                            </div>
+                        `}).join('')}
+                    </div>
+                </div>
+            `;
+        } catch (error) {
+            console.error('Error loading charts:', error);
+            chartsContent.innerHTML = `
+                <div class="text-center py-8">
+                    <p class="text-red-500">Error loading charts. Please try running the pipeline again.</p>
+                </div>
+            `;
+        }
+        }
+
+        function updateReportsDisplay() {
+            const reportsContent = document.getElementById('reports-content');
+            reportsContent.innerHTML = `
+                <div class="space-y-6">
+                    <div class="bg-card p-6 rounded-lg border border-border">
+                        <h3 class="text-lg font-semibold mb-4">Export Reports</h3>
+                        <p class="text-muted-foreground mb-6">Generate comprehensive reports including analysis, charts, and data in your preferred format.</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <button class="btn-primary px-6 py-3 flex items-center justify-center" onclick="exportReport('html')">
+                                <span class="mr-2">🌐</span>Export as HTML
+                            </button>
+                            <button class="btn-primary px-6 py-3 flex items-center justify-center" onclick="exportReport('pdf')">
+                                <span class="mr-2">📄</span>Export as PDF
+                            </button>
+                            <button class="btn-primary px-6 py-3 flex items-center justify-center" onclick="exportReport('csv')">
+                                <span class="mr-2">📊</span>Export Data as CSV
+                            </button>
+                            <button class="btn-primary px-6 py-3 flex items-center justify-center" onclick="exportReport('json')">
+                                <span class="mr-2">📋</span>Export Data as JSON
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="export-status" class="hidden bg-card p-6 rounded-lg border border-border">
+                        <div class="flex items-center space-x-2">
+                            <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+                            <p class="text-sm text-muted-foreground">Preparing export...</p>
+                        </div>
+                    </div>
+                    
+                    <div id="generated-reports" class="space-y-4">
+                        <h3 class="text-lg font-semibold">Generated Reports</h3>
+                        <div class="bg-secondary p-4 rounded-lg text-center text-muted-foreground text-sm">
+                            No reports generated yet. Click on an export button above to generate a report.
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function exportReport(format) {
+            const exportStatus = document.getElementById('export-status');
+            const reportsContent = document.getElementById('reports-content');
+            exportStatus.classList.remove('hidden');
+            
+            try {
+                exportStatus.innerHTML = `<p class="text-sm text-muted-foreground">Exporting report as ${format.toUpperCase()}...</p>`;
+                const response = await fetch('/export_report', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ format: format })
+                });
+
+                let result;
+                try {
+                    result = await response.json();
+                } catch (parseError) {
+                    throw new Error('Server returned invalid response');
+                }
+
+                if (response.ok && result && result.path) {
+                    exportStatus.innerHTML = `<p class="text-sm text-green-600">Report exported successfully! <a href="${result.path}" target="_blank" class="underline">Download here</a></p>`;
+                } else {
+                    const errorMessage = result && result.message ? result.message : 'Export failed - Please ensure you have run the pipeline first and try again';
+                    exportStatus.innerHTML = `<p class="text-sm text-red-600">Export failed: ${errorMessage}</p>`;
+                }
+            } catch (error) {
+                console.error('Export error:', error);
+                exportStatus.innerHTML = `<p class="text-sm text-red-600">Export failed: ${error.message || 'Please ensure you have run the pipeline first and try again'}</p>`;
+            }
+        }
+
+        // Keyboard shortcuts
+        // Event Listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize sections
+            showSection('home');
+            
+            // Add keyboard shortcuts
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && document.activeElement === document.getElementById('keywords')) {
+                    validateAndRunPipeline();
+                }
+            });
+
+            // Initialize tooltips and other UI elements
+            document.getElementById('results-slider').dispatchEvent(new Event('input'));
+            document.getElementById('max-articles-slider').dispatchEvent(new Event('input'));
+            document.getElementById('n-topics-slider').dispatchEvent(new Event('input'));
+            document.getElementById('n-clusters-slider').dispatchEvent(new Event('input'));
+        });
+    </script>
+</body>
+</html>
